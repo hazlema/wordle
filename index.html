@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wordle Prism</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <div class="game-column">
+
+        <header class="topbar">
+          <div class="brand">
+            <h1 id="game-title">Wordle<span class="brand-sep">·</span>Prism</h1>
+            <p class="tagline">Six tries &nbsp;·&nbsp; Five letters</p>
+          </div>
+          <div class="meta-bar">
+            <div class="meta-pill">
+              <span class="meta-label">Level</span>
+              <strong id="level-label">—</strong>
+            </div>
+            <div class="meta-pill">
+              <span class="meta-label">Tries</span>
+              <strong><span id="attempt-count">0</span>/6</strong>
+            </div>
+            <div class="meta-pill">
+              <span class="meta-label">Streak</span>
+              <strong id="streak-count">0</strong>
+            </div>
+            <button class="new-btn" id="new-game-button" type="button">New</button>
+          </div>
+        </header>
+
+		<div class="status-line" id="status-line" role="status" aria-live="polite">
+          Choose a level to begin.
+        </div>
+
+        <section class="board-wrap" aria-label="Word grid">
+          <div class="board" id="board" role="grid" aria-rowcount="6" aria-colcount="5" tabindex="-1"></div>
+        </section>
+
+        <section class="keyboard" id="keyboard" aria-label="On-screen keyboard"></section>
+
+      </div>
+    </main>
+
+    <div class="confetti-layer" id="confetti-layer" aria-hidden="true"></div>
+
+    <section
+      class="level-modal"
+      id="level-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="level-modal-title"
+    >
+      <div class="modal-backdrop"></div>
+      <div class="modal-card">
+        <p class="modal-eyebrow">Begin a round</p>
+        <h2 id="level-modal-title">Choose your depth</h2>
+        <p class="modal-sub">Each level shifts what you're hunting for.</p>
+        <div class="difficulty-tabs" aria-label="Choose difficulty">
+          <button class="difficulty-tab" type="button" data-level="easy">
+            <span class="tab-name">Easy</span>
+            <span class="tab-desc">All five answer letters are unique</span>
+          </button>
+          <button class="difficulty-tab" type="button" data-level="medium">
+            <span class="tab-name">Medium</span>
+            <span class="tab-desc">Repeated letters may appear</span>
+          </button>
+          <button class="difficulty-tab" type="button" data-level="hard">
+            <span class="tab-name">Hard</span>
+            <span class="tab-desc">At least one letter repeats in the answer</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

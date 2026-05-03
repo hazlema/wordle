@@ -1,0 +1,13 @@
+[build]
+  command = "echo 'Static site: no build step required'"
+  publish = "."
+
+[[headers]]
+  for = "/styles.css"
+  [headers.values]
+    Content-Type = "text/css; charset=utf-8"
+
+[[headers]]
+  for = "/src/main.js"
+  [headers.values]
+    Content-Type = "text/javascript; charset=utf-8"
