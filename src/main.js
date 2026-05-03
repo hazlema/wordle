@@ -1,10 +1,16 @@
 const ROWS = 6;
 const COLS = 5;
+const TILE_REVEAL_DELAY_MS = 70;
+const MATCH_SOUND_SPACING_MS = 120;
 const KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 const STATE_WEIGHT = {
   absent: 1,
   present: 2,
   correct: 3
+};
+const feedbackSounds = {
+  correct: createFeedbackSound("../assets/exact.wav"),
+  present: createFeedbackSound("../assets/close.wav")
 };
 const fallbackWords = {
   easy: ["about", "adieu", "brave", "crane", "flour", "ghost", "mirth", "piano", "quilt", "tiger"],
@@ -32,6 +38,9 @@ let locked = true;
 let streak = Number(localStorage.getItem("wordle-prism-streak") || "0");
 let guesses = Array.from({ length: ROWS }, () => []);
 let keyboardStates = new Map();
+let nextFeedbackSoundAt = 0;
+let pendingFeedbackSoundTimers = [];
+let activeFeedbackSound = null;
 initialize();
 async function initialize() {
   buildBoard();
@@ -166,6 +175,7 @@ function isGameKey(key) {
   return normalizedKey === "ENTER" || normalizedKey === "BACKSPACE" || /^[A-Z]$/.test(normalizedKey);
 }
 function startGame(nextLevel) {
+  clearPendingFeedbackSounds();
   level = nextLevel;
   target = chooseWord(words[level]);
   row = 0;
@@ -298,10 +308,54 @@ function scoreGuess(guess, answer) {
 function revealRow(scores) {
   scores.forEach((score, index) => {
     const tile = getTile(row, index);
+    const revealDelay = index * TILE_REVEAL_DELAY_MS;
     tile.classList.remove("filled", "shake", "correct", "present", "absent");
-    tile.style.animationDelay = `${index * 70}ms`;
+    tile.style.animationDelay = `${revealDelay}ms`;
     tile.classList.add(score.state);
+    queueFeedbackSound(score.state, revealDelay);
   });
+}
+function createFeedbackSound(path) {
+  const sound = new Audio(new URL(path, import.meta.url));
+  sound.preload = "auto";
+  return sound;
+}
+function queueFeedbackSound(state, revealDelay) {
+  const sound = feedbackSounds[state];
+  if (!sound) {
+    return;
+  }
+  const now = performance.now();
+  const preferredTime = now + revealDelay;
+  const playAt = Math.max(preferredTime, nextFeedbackSoundAt);
+  nextFeedbackSoundAt = playAt + MATCH_SOUND_SPACING_MS;
+  const timer = window.setTimeout(() => {
+    pendingFeedbackSoundTimers = pendingFeedbackSoundTimers.filter((pendingTimer) => pendingTimer !== timer);
+    playFeedbackSound(sound);
+  }, Math.max(0, playAt - now));
+  pendingFeedbackSoundTimers.push(timer);
+}
+function playFeedbackSound(sound) {
+  if (activeFeedbackSound) {
+    activeFeedbackSound.pause();
+    activeFeedbackSound.currentTime = 0;
+  }
+  activeFeedbackSound = sound;
+  sound.currentTime = 0;
+  const playPromise = sound.play();
+  if (playPromise) {
+    playPromise.catch(() => {});
+  }
+}
+function clearPendingFeedbackSounds() {
+  pendingFeedbackSoundTimers.forEach((timer) => window.clearTimeout(timer));
+  pendingFeedbackSoundTimers = [];
+  nextFeedbackSoundAt = 0;
+  if (activeFeedbackSound) {
+    activeFeedbackSound.pause();
+    activeFeedbackSound.currentTime = 0;
+    activeFeedbackSound = null;
+  }
 }
 function updateKeyboard(scores) {
   scores.forEach(({ letter, state }) => {
