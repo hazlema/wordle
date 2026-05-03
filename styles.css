@@ -171,7 +171,8 @@ body::after {
   color: var(--text);
 }
 
-.new-btn {
+.new-btn,
+.sound-toggle {
   background: transparent;
   border: 1px solid var(--border-mid);
   border-radius: 30px;
@@ -186,10 +187,22 @@ body::after {
   transition: border-color 180ms, background 180ms, color 180ms;
 }
 
-.new-btn:hover {
+.sound-toggle {
+  min-width: 86px;
+}
+
+.new-btn:hover,
+.new-btn:focus-visible,
+.sound-toggle:hover,
+.sound-toggle:focus-visible {
   border-color: var(--accent);
   background: rgba(106, 168, 156, 0.07);
   color: var(--text);
+  outline: none;
+}
+
+.sound-toggle.is-off {
+  color: var(--text-muted);
 }
 
 /* ============================================================

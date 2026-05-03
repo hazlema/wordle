@@ -2,6 +2,7 @@ const ROWS = 6;
 const COLS = 5;
 const TILE_REVEAL_DELAY_MS = 70;
 const MATCH_SOUND_SPACING_MS = 120;
+const SOUND_STORAGE_KEY = "wordle-prism-sound";
 const KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 const STATE_WEIGHT = {
   absent: 1,
@@ -21,6 +22,7 @@ const board = getElement("board");
 const keyboard = getElement("keyboard");
 const statusLine = getElement("status-line");
 const newGameButton = getElement("new-game-button");
+const soundToggle = getElement("sound-toggle");
 const levelLabel = getElement("level-label");
 const attemptCount = getElement("attempt-count");
 const streakCount = getElement("streak-count");
@@ -38,6 +40,7 @@ let locked = true;
 let streak = Number(localStorage.getItem("wordle-prism-streak") || "0");
 let guesses = Array.from({ length: ROWS }, () => []);
 let keyboardStates = new Map();
+let soundEnabled = localStorage.getItem(SOUND_STORAGE_KEY) !== "off";
 let nextFeedbackSoundAt = 0;
 let pendingFeedbackSoundTimers = [];
 let activeFeedbackSound = null;
@@ -52,6 +55,7 @@ async function initialize() {
   validGuesses = createValidGuessSet(words, loadedGuesses);
   streakCount.textContent = String(streak);
   levelLabel.textContent = "None";
+  updateSoundToggle();
   //hintCopy.textContent = "Choose a level to start a new puzzle.";
   setMessage("Choose a level to begin.", "");
   openLevelModal();
@@ -140,6 +144,9 @@ function bindEvents() {
     handleKey(button.dataset.key || "");
   });
   document.addEventListener("keydown", (event) => {
+    if (event.target instanceof Element && event.target.closest(".new-btn, .sound-toggle")) {
+      return;
+    }
     if (event.altKey || event.ctrlKey || event.metaKey) {
       return;
     }
@@ -149,6 +156,7 @@ function bindEvents() {
     handleKey(event.key);
   });
   newGameButton.addEventListener("click", openLevelModal);
+  soundToggle.addEventListener("click", toggleSound);
   tabs.forEach((tab) => {
     tab.addEventListener("click", () => {
       const nextLevel = tab.dataset.level || "easy";
@@ -156,6 +164,21 @@ function bindEvents() {
       closeLevelModal();
     });
   });
+}
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  localStorage.setItem(SOUND_STORAGE_KEY, soundEnabled ? "on" : "off");
+  if (!soundEnabled) {
+    clearPendingFeedbackSounds();
+  }
+  updateSoundToggle();
+}
+function updateSoundToggle() {
+  soundToggle.textContent = soundEnabled ? "Sound On" : "Sound Off";
+  soundToggle.setAttribute("aria-pressed", String(soundEnabled));
+  soundToggle.setAttribute("aria-label", soundEnabled ? "Disable sound feedback" : "Enable sound feedback");
+  soundToggle.classList.toggle("is-off", !soundEnabled);
+  soundToggle.title = soundEnabled ? "Disable sound feedback" : "Enable sound feedback";
 }
 function openLevelModal() {
   levelModal.classList.remove("hidden");
@@ -321,6 +344,9 @@ function createFeedbackSound(path) {
   return sound;
 }
 function queueFeedbackSound(state, revealDelay) {
+  if (!soundEnabled) {
+    return;
+  }
   const sound = feedbackSounds[state];
   if (!sound) {
     return;
