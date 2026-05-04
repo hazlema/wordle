@@ -3,6 +3,7 @@ const COLS = 5;
 const TILE_REVEAL_DELAY_MS = 70;
 const MATCH_SOUND_SPACING_MS = 120;
 const SOUND_STORAGE_KEY = "wordle-prism-sound";
+const HELP_SEEN_STORAGE_KEY = "wordle-prism-help-seen";
 const KEY_ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 const STATE_WEIGHT = {
   absent: 1,
@@ -28,6 +29,11 @@ const attemptCount = getElement("attempt-count");
 const streakCount = getElement("streak-count");
 // const hintCopy = getElement("hint-copy");
 const levelModal = getElement("level-modal");
+const helpModal = getElement("help-modal");
+const helpButton = getElement("help-button");
+const helpCloseButton = getElement("help-close-button");
+const helpConfirmButton = getElement("help-confirm-button");
+const helpBackdrop = helpModal.querySelector(".modal-backdrop");
 const confettiLayer = getElement("confetti-layer");
 const tabs = Array.from(document.querySelectorAll(".difficulty-tab"));
 let words = fallbackWords;
@@ -44,6 +50,7 @@ let soundEnabled = localStorage.getItem(SOUND_STORAGE_KEY) !== "off";
 let nextFeedbackSoundAt = 0;
 let pendingFeedbackSoundTimers = [];
 let activeFeedbackSound = null;
+let pendingLevelModalAfterHelp = false;
 initialize();
 async function initialize() {
   buildBoard();
@@ -58,7 +65,12 @@ async function initialize() {
   updateSoundToggle();
   //hintCopy.textContent = "Choose a level to start a new puzzle.";
   setMessage("Choose a level to begin.", "");
-  openLevelModal();
+  if (hasSeenHelp()) {
+    openLevelModal();
+  } else {
+    pendingLevelModalAfterHelp = true;
+    openHelpModal();
+  }
 }
 async function loadWords() {
   try {
@@ -144,19 +156,28 @@ function bindEvents() {
     handleKey(button.dataset.key || "");
   });
   document.addEventListener("keydown", (event) => {
-    if (event.target instanceof Element && event.target.closest(".new-btn, .sound-toggle")) {
+    if (event.target instanceof Element && event.target.closest(".new-btn, .sound-toggle, .help-btn, .help-close-btn, .help-confirm-btn")) {
       return;
     }
     if (event.altKey || event.ctrlKey || event.metaKey) {
       return;
     }
-    if (!isLevelModalOpen() && isGameKey(event.key)) {
+    if (event.key === "Escape" && isHelpModalOpen()) {
+      event.preventDefault();
+      closeHelpModal();
+      return;
+    }
+    if (!isAnyModalOpen() && isGameKey(event.key)) {
       event.preventDefault();
     }
     handleKey(event.key);
   });
   newGameButton.addEventListener("click", openLevelModal);
   soundToggle.addEventListener("click", toggleSound);
+  helpButton.addEventListener("click", openHelpModal);
+  helpCloseButton.addEventListener("click", closeHelpModal);
+  helpConfirmButton.addEventListener("click", closeHelpModal);
+  helpBackdrop.addEventListener("click", closeHelpModal);
   tabs.forEach((tab) => {
     tab.addEventListener("click", () => {
       const nextLevel = tab.dataset.level || "easy";
@@ -193,6 +214,43 @@ function closeLevelModal() {
 function isLevelModalOpen() {
   return !levelModal.classList.contains("hidden");
 }
+function openHelpModal() {
+  helpModal.classList.remove("hidden");
+  helpCloseButton.focus();
+}
+function closeHelpModal() {
+  if (!isHelpModalOpen()) {
+    return;
+  }
+  helpModal.classList.add("hidden");
+  markHelpSeen();
+  if (pendingLevelModalAfterHelp) {
+    pendingLevelModalAfterHelp = false;
+    openLevelModal();
+    return;
+  }
+  helpButton.focus();
+}
+function isHelpModalOpen() {
+  return !helpModal.classList.contains("hidden");
+}
+function isAnyModalOpen() {
+  return isLevelModalOpen() || isHelpModalOpen();
+}
+function hasSeenHelp() {
+  try {
+    return localStorage.getItem(HELP_SEEN_STORAGE_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+function markHelpSeen() {
+  try {
+    localStorage.setItem(HELP_SEEN_STORAGE_KEY, "1");
+  } catch {
+    /* localStorage unavailable; harmless — help just shows again next visit */
+  }
+}
 function isGameKey(key) {
   const normalizedKey = key.toUpperCase();
   return normalizedKey === "ENTER" || normalizedKey === "BACKSPACE" || /^[A-Z]$/.test(normalizedKey);
@@ -228,7 +286,7 @@ function chooseWord(pool) {
   return word.toUpperCase();
 }
 function handleKey(rawKey) {
-  if (locked) {
+  if (locked || isHelpModalOpen()) {
     return;
   }
   const key = rawKey.toUpperCase();

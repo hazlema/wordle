@@ -33,6 +33,7 @@
             </div>
             <div>
             <button class="new-btn" id="new-game-button" type="button">New Game</button>
+            <button class="help-btn" id="help-button" type="button" aria-label="Open how to play">Help</button>
             <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="true">Sound On</button>
             </div>
           </div>
@@ -54,7 +55,7 @@
     <div class="confetti-layer" id="confetti-layer" aria-hidden="true"></div>
 
     <section
-      class="level-modal"
+      class="modal level-modal hidden"
       id="level-modal"
       role="dialog"
       aria-modal="true"
@@ -79,6 +80,64 @@
             <span class="tab-desc">At least one letter repeats in the answer</span>
           </button>
         </div>
+      </div>
+    </section>
+
+    <section
+      class="modal help-modal hidden"
+      id="help-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="help-modal-title"
+    >
+      <div class="modal-backdrop"></div>
+      <div class="modal-card">
+        <button
+          class="help-close-btn"
+          type="button"
+          id="help-close-button"
+          aria-label="Close help"
+        >×</button>
+        <p class="modal-eyebrow">Help</p>
+        <h2 id="help-modal-title">How to play</h2>
+        <p class="modal-sub">A few rules and tips to help you crack the word.</p>
+
+        <section class="help-section">
+          <h3>How to play</h3>
+          <ul class="help-list">
+            <li>You have <strong>6 tries</strong> to guess the <strong>5-letter</strong> word.</li>
+            <li>Type your guess, then press <strong>Enter</strong> to submit.</li>
+            <li>Only real dictionary words are accepted.</li>
+          </ul>
+        </section>
+
+        <section class="help-section">
+          <h3>Color legend</h3>
+          <div class="legend-row">
+            <span class="legend-tile correct">G</span>
+            <span>Right letter, right spot.</span>
+          </div>
+          <div class="legend-row">
+            <span class="legend-tile present">Y</span>
+            <span>Right letter, wrong spot.</span>
+          </div>
+          <div class="legend-row">
+            <span class="legend-tile absent">X</span>
+            <span>Letter not in the word.</span>
+          </div>
+        </section>
+
+        <section class="help-section">
+          <h3>Tips</h3>
+          <ul class="help-list">
+            <li>In your first 2&ndash;3 guesses, use <strong>as many different letters as you can</strong> &mdash; it narrows the answer fastest.</li>
+            <li>Vowels and common letters (<strong>E, A, R, O, S, T</strong>) appear in most words; lean on them early.</li>
+            <li>Don&rsquo;t reuse letters that turned grey &mdash; they&rsquo;re not in the answer.</li>
+            <li>In <strong>Hard</strong> mode, at least one letter always repeats; in <strong>Easy</strong> mode, all five letters are unique.</li>
+          </ul>
+        </section>
+
+        <button class="help-confirm-btn" type="button" id="help-confirm-button">Got it</button>
       </div>
     </section>
 
